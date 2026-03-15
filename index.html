@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game: Thợ Săn Số Đo Góc</title>
+    <!-- Thư viện giao diện TailwindCSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- KaTeX cho công thức Toán -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap');
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            /* Nền tối mang phong cách màn hình game Arcade */
+            background-color: #1e1b4b;
+            background-image: radial-gradient(circle at 50% 0%, #4338ca 0%, #1e1b4b 70%);
+            color: #0f172a;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Phong cách Game UI: Viền đen dày, bóng cứng */
+        .game-panel {
+            background: #ffffff;
+            border-radius: 24px;
+            border: 6px solid #0f172a;
+            box-shadow: 10px 10px 0px rgba(0, 0, 0, 0.4);
+            position: relative;
+        }
+
+        /* Nút bấm kiểu Game: Lún sâu khi nhấn */
+        .btn-option {
+            transition: all 0.1s ease;
+            background: #f8fafc;
+            color: #0f172a;
+            border: 4px solid #0f172a;
+            border-radius: 16px;
+            box-shadow: 0px 8px 0px #0f172a;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .btn-option:hover {
+            transform: translateY(2px);
+            box-shadow: 0px 6px 0px #0f172a;
+            background: #e0f2fe;
+        }
+
+        .btn-option:active {
+            transform: translateY(8px);
+            box-shadow: 0px 0px 0px #0f172a;
+        }
+
+        .btn-option.correct {
+            background: #4ade80 !important;
+            border-color: #064e3b !important;
+            box-shadow: 0px 8px 0px #064e3b !important;
+            color: #022c22 !important;
+            transform: translateY(0);
+        }
+
+        .btn-option.correct:active {
+            transform: translateY(8px);
+            box-shadow: 0px 0px 0px #064e3b !important;
+        }
+
+        .btn-option.wrong {
+            background: #f87171 !important;
+            border-color: #7f1d1d !important;
+            box-shadow: 0px 8px 0px #7f1d1d !important;
+            color: #450a0a !important;
+            animation: shakeError 0.4s;
+        }
+
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-10px); }
+        }
+
+        .hidden { display: none !important; }
+        .fade-in { animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.8) translateY(20px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* Hiệu ứng XP bay lên */
+        @keyframes floatUpPoint {
+            0% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+            100% { opacity: 0; transform: translateY(-120px) scale(2.5) rotate(15deg); }
+        }
+        
+        .floating-points {
+            position: absolute;
+            color: #fbbf24;
+            font-size: 3.5rem;
+            font-weight: 900;
+            pointer-events: none;
+            animation: floatUpPoint 1s ease-out forwards;
+            z-index: 100;
+            text-shadow: 4px 4px 0px #000, -2px -2px 0px #000, 2px -2px 0px #000, -2px 2px 0px #000;
+        }
+
+        /* Giao diện Vở Ghi = Cuộn giấy nhiệm vụ */
+        .quest-scroll {
+            background-color: #fffbeb;
+            border: 6px solid #0f172a;
+            border-radius: 16px;
+            box-shadow: 8px 8px 0px #0f172a;
+            background-image: linear-gradient(rgba(0,0,0,0.05) 2px, transparent 2px);
+            background-size: 100% 3rem;
+            line-height: 3rem;
+            font-size: 1.3rem;
+            position: relative;
+        }
+
+        /* Bảng điểm (Coin box) */
+        .score-board {
+            background: #facc15;
+            border: 4px solid #0f172a;
+            color: #0f172a;
+            box-shadow: 4px 4px 0px #0f172a;
+        }
+
+        /* Nút Khởi Hành (Mega Button) */
+        .btn-mega {
+            background: #3b82f6;
+            color: #ffffff;
+            border: 6px solid #0f172a;
+            box-shadow: 0px 10px 0px #0f172a;
+            text-transform: uppercase;
+        }
+        .btn-mega:hover {
+            transform: translateY(2px);
+            box-shadow: 0px 8px 0px #0f172a;
+            background: #2563eb;
+        }
+        .btn-mega:active {
+            transform: translateY(10px);
+            box-shadow: 0px 0px 0px #0f172a;
+        }
+
+        /* Thanh máu (XP bar) */
+        .xp-bar-container {
+            border: 4px solid #0f172a;
+            background: #334155;
+            border-radius: 100px;
+            box-shadow: inset 0px 4px 0px rgba(0,0,0,0.5);
+        }
+        .xp-bar-fill {
+            background: linear-gradient(90deg, #10b981, #34d399);
+            box-shadow: inset 0px 4px 0px rgba(255,255,255,0.3);
+            border-radius: 100px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 pt-24 overflow-x-hidden">
+
+    <!-- Bảng điểm -->
+    <div id="score-display" class="fixed top-6 right-6 md:right-10 score-board font-black px-6 py-2 rounded-2xl text-2xl md:text-3xl z-50 flex items-center gap-3 transition-all duration-100">
+        🪙 <span id="score-val">0</span>
+    </div>
+
+    <!-- Màn hình Bắt đầu -->
+    <div id="start-screen" class="game-panel p-10 md:p-16 max-w-4xl w-full text-center fade-in">
+        <div class="text-8xl mb-8 animate-bounce drop-shadow-xl">📐</div>
+        <h1 class="text-5xl md:text-7xl font-black text-[#0f172a] mb-6 tracking-tight" style="text-shadow: 4px 4px 0px #38bdf8;">THỢ SĂN GÓC</h1>
+        <p class="text-2xl md:text-3xl mb-12 text-slate-700 font-extrabold leading-relaxed">Nhiệm vụ: Trang bị vũ khí <span class="text-blue-600 font-black">Thước Đo Góc</span>. Tiêu diệt các câu hỏi để thu thập vàng và kinh nghiệm!</p>
+        <button onclick="startGame()" class="btn-mega font-black py-6 px-16 rounded-3xl text-3xl transition-all">
+            ▶ BẮT ĐẦU CHƠI
+        </button>
+    </div>
+
+    <!-- Màn hình Trò chơi -->
+    <div id="game-screen" class="max-w-5xl w-full hidden">
+        
+        <!-- Thanh XP và Level -->
+        <div class="flex justify-between items-end mb-4">
+            <span class="font-black text-white text-3xl" style="text-shadow: 2px 2px 0 #000;" id="level-indicator">LEVEL 1</span>
+            <span class="font-black text-yellow-300 text-xl" style="text-shadow: 2px 2px 0 #000;" id="topic-indicator">Mục 1</span>
+        </div>
+        <div class="mb-10 xp-bar-container h-8 w-full">
+            <div id="progress-bar" class="xp-bar-fill h-full w-0 transition-all duration-700"></div>
+        </div>
+
+        <!-- Khung Câu hỏi -->
+        <div class="game-panel p-8 md:p-12 mb-10 fade-in relative" id="question-container">
+            <h2 id="question-title" class="text-3xl md:text-4xl font-black mb-8 text-indigo-700"></h2>
+            
+            <div class="bg-yellow-100 border-4 border-yellow-400 p-6 mb-10 rounded-2xl shadow-[4px_4px_0px_#ca8a04] relative">
+                <div class="absolute -right-4 -top-4 text-6xl">💡</div>
+                <h4 class="font-black text-yellow-800 text-2xl flex items-center mb-3">HƯỚNG DẪN TÂN THỦ:</h4>
+                <p id="hint-text" class="text-2xl text-yellow-900 font-bold leading-snug"></p>
+            </div>
+
+            <!-- Khung SVG -->
+            <div id="svg-container" class="w-full flex justify-center mb-10 h-72 bg-slate-100 rounded-2xl p-6 border-4 border-slate-800 shadow-[inset_4px_4px_0px_rgba(0,0,0,0.1)]">
+            </div>
+
+            <p id="question-text" class="text-3xl mb-10 font-black text-slate-900 leading-tight text-center"></p>
+            
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+        </div>
+
+        <!-- Khung Nhiệm vụ (Ghi chép) -->
+        <div id="note-container" class="hidden fade-in">
+            <div class="quest-scroll p-10 md:p-14 mb-10 relative">
+                <div class="absolute top-0 right-10 w-16 h-20 bg-red-500 opacity-20"></div>
+                <h3 class="text-4xl font-black text-red-600 mb-6 flex items-center gap-4 border-b-4 border-slate-800 pb-4">
+                    <span class="text-5xl">📜</span> NHẬT KÝ NHIỆM VỤ
+                </h3>
+                <div id="note-text" class="text-2xl text-slate-900 font-bold mt-6 space-y-4"></div>
+                
+                <div class="mt-10 bg-blue-100 border-4 border-blue-400 p-6 rounded-2xl shadow-[4px_4px_0px_#60a5fa] flex items-center gap-6">
+                    <span class="text-6xl animate-pulse">✍️</span>
+                    <p class="text-2xl text-blue-900 font-black">
+                        Lưu màn chơi: Hãy chép nội dung này vào vở để không bị quên nhé!
+                    </p>
+                </div>
+            </div>
+            
+            <button onclick="showSideChallengeDecision()" class="btn-mega bg-emerald-500 w-full py-6 rounded-3xl text-3xl">
+                ✅ ĐÃ LƯU NHẬT KÝ (TIẾP TỤC)
+            </button>
+        </div>
+
+        <!-- Lựa chọn Thử thách phụ (Bonus Stage) -->
+        <div id="decision-container" class="hidden game-panel p-12 mb-10 text-center fade-in border-8 border-yellow-400 bg-yellow-50">
+            <div class="text-9xl mb-6 animate-bounce">⭐</div>
+            <h3 class="text-5xl font-black text-yellow-600 mb-8" style="text-shadow: 2px 2px 0 #fff;">BONUS STAGE</h3>
+            <p class="text-3xl mb-12 font-bold text-slate-800">Cơ hội nhận thêm <b class="text-red-500 text-4xl">+20 Vàng</b>. Tham gia không?</p>
+            
+            <div class="flex flex-col md:flex-row justify-center gap-8">
+                <button onclick="startFollowUpQuestions()" class="flex-1 btn-mega bg-purple-600 py-6 rounded-2xl text-3xl">
+                    ⚔️ CHIẾN LUÔN
+                </button>
+                <button onclick="nextMainLevel()" class="flex-1 btn-option bg-slate-300 py-6 rounded-2xl text-2xl text-slate-700">
+                    BỎ QUA ➡️
+                </button>
+            </div>
+        </div>
+
+        <!-- Khung Câu hỏi Phụ -->
+        <div id="followup-container" class="hidden game-panel p-10 md:p-14 mb-10 fade-in relative border-8 border-purple-600 bg-purple-50">
+            <div class="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-purple-600 text-white font-black px-10 py-3 rounded-xl text-2xl border-4 border-[#0f172a] shadow-[4px_4px_0px_#0f172a]">
+                VÒNG THƯỞNG 🌟
+            </div>
+            <h2 id="followup-progress" class="text-2xl font-black mb-6 text-purple-400 text-center mt-6">CÂU HỎI 1/2</h2>
+            <p id="followup-text" class="text-4xl mb-12 font-black text-slate-900 text-center leading-tight"></p>
+            <div id="followup-options" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+            <div id="followup-feedback" class="hidden text-center mt-10 text-4xl font-black"></div>
+            
+            <button onclick="nextFollowUp()" id="next-followup-btn" class="hidden w-full mt-10 btn-mega bg-indigo-500 py-6 rounded-2xl text-3xl">
+                TIẾP TỤC ➡️
+            </button>
+        </div>
+    </div>
+
+    <!-- Màn hình Tổng kết Game -->
+    <div id="end-screen" class="game-panel p-12 md:p-20 max-w-4xl w-full text-center hidden fade-in border-8 border-emerald-500">
+        <div class="text-9xl mb-8 animate-bounce">🏆</div>
+        <h1 class="text-6xl md:text-8xl font-black text-emerald-500 mb-6 tracking-tighter" style="text-shadow: 4px 4px 0 #0f172a;">VICTORY!</h1>
+        <p class="text-4xl mb-6 font-bold text-slate-700">Tổng Vàng thu thập:</p>
+        <div class="text-[8rem] font-black text-yellow-400 mb-12 leading-none" style="text-shadow: 6px 6px 0 #b45309;" id="final-score">0</div>
+        
+        <div id="rank-message" class="text-3xl md:text-4xl mb-12 text-slate-900 font-black bg-emerald-100 py-8 px-6 rounded-2xl border-4 border-slate-900 shadow-[6px_6px_0px_#10b981]"></div>
+        
+        <button onclick="location.reload()" class="btn-mega bg-orange-500 py-6 px-16 rounded-full text-3xl">
+            🔁 CHƠI LẠI
+        </button>
+    </div>
+
+    <script>
+        // --- DỮ LIỆU BÀI HỌC VỀ ĐO GÓC ---
+        const levelData = [
+            {
+                section: "Bài 1: Cấu tạo Thước Đo Góc",
+                title: "Trang bị: Vũ khí của kĩ sư",
+                hint: "Thước đo góc có hình bán nguyệt (nửa hình tròn). Quan trọng nhất là điểm Tâm thước nằm ở cạnh dưới cùng.",
+                svg: `<svg viewBox="0 0 260 140" width="100%" height="100%">
+                        <!-- Thân thước nét dày Game -->
+                        <path d="M 30 120 A 100 100 0 0 1 230 120 Z" fill="#e0f2fe" stroke="#0f172a" stroke-width="6"/>
+                        <!-- Vạch cong -->
+                        <path d="M 50 120 A 80 80 0 0 1 210 120" fill="none" stroke="#0f172a" stroke-width="3" stroke-dasharray="6"/>
+                        <!-- Tâm thước -->
+                        <circle cx="130" cy="120" r="8" fill="#ef4444" stroke="#0f172a" stroke-width="3"/>
+                        <text x="110" y="145" font-size="18" font-weight="900" fill="#ef4444">Tâm</text>
+                        <!-- Vạch 0 và 180 -->
+                        <line x1="30" y1="120" x2="230" y2="120" stroke="#0f172a" stroke-width="4"/>
+                        <text x="35" y="110" font-size="16" font-weight="900" fill="#0f172a">180</text>
+                        <text x="205" y="110" font-size="16" font-weight="900" fill="#0f172a">0</text>
+                        <!-- Vạch 90 -->
+                        <line x1="130" y1="20" x2="130" y2="35" stroke="#0f172a" stroke-width="4"/>
+                        <text x="120" y="15" font-size="16" font-weight="900" fill="#0f172a">90</text>
+                      </svg>`,
+                question: "Điểm màu đỏ nằm chính giữa đường viền thẳng của thước được gọi là gì?",
+                options: [
+                    "A. Đỉnh thước",
+                    "B. Vạch 0 độ",
+                    "C. Tâm thước",
+                    "D. Trọng tâm"
+                ],
+                correctIndex: 2,
+                note: "<b class='text-blue-700 text-3xl'>1. Thước đo góc</b><br>• Thước có hình nửa hình tròn.<br>• Được chia thành 180 phần bằng nhau, đánh số từ $0$ đến $180$.<br>• Mỗi phần tương ứng với <b>$1^\\circ$ (đọc là: một độ)</b>.<br>• Có <b>Tâm thước</b> và 2 vòng ghi số (vòng trong và vòng ngoài ngược chiều nhau).",
+                followUps: [
+                    { q: "Đơn vị chuẩn để đo góc được kí hiệu là gì?", opts: ["A. $cm$", "B. $^\\circ$ (độ)", "C. $kg$", "D. $ml$"], ans: 1 },
+                    { q: "Tại sao thước đo góc lại có 2 vòng ghi số?", opts: ["A. Để trang trí", "B. Để đo góc $> 180^\\circ$", "C. Để dễ đo từ cả 2 phía trái và phải"], ans: 2 }
+                ]
+            },
+            {
+                section: "Bài 2: Cách Đo Góc",
+                title: "Kỹ năng: Thuật đặt thước",
+                hint: "Nếu đặt tâm thước lệch khỏi Đỉnh của góc, số đo sẽ hoàn toàn sai lệch. Tâm thước và Đỉnh phải dính chặt vào nhau!",
+                svg: `<svg viewBox="0 0 260 140" width="100%" height="100%">
+                        <!-- Góc xOy -->
+                        <path d="M 130 120 L 230 120" stroke="#f59e0b" stroke-width="10" stroke-linecap="round"/>
+                        <path d="M 130 120 L 180 33.4" stroke="#f59e0b" stroke-width="10" stroke-linecap="round"/>
+                        <text x="105" y="145" font-size="24" font-weight="900" fill="#b45309">O</text>
+                        <!-- Thước vẽ đè lên nửa trong suốt -->
+                        <path d="M 30 120 A 100 100 0 0 1 230 120 Z" fill="rgba(255, 255, 255, 0.8)" stroke="#0f172a" stroke-width="4" stroke-dasharray="8"/>
+                        <circle cx="130" cy="120" r="8" fill="#ef4444" stroke="#0f172a" stroke-width="2"/>
+                      </svg>`,
+                question: "Bước quan trọng NHẤT khi đặt thước để đo góc là gì?",
+                options: [
+                    "A. Đặt thước ngang mép vở",
+                    "B. Đặt Tâm thước trùng Đỉnh của góc",
+                    "C. Đặt thước che kín góc"
+                ],
+                correctIndex: 1,
+                note: "<b class='text-cyan-700 text-3xl'>2. Cách đo góc $\\widehat{xOy}$</b><br>• <b>Bước 1:</b> Đặt thước sao cho <b>Tâm thước trùng với Đỉnh $O$</b> của góc.<br>• <b>Bước 2:</b> Xoay thước sao cho 1 cạnh của góc (VD: tia $Ox$) đi qua <b>vạch $0^\\circ$</b> của thước.<br>• <b>Bước 3:</b> Cạnh còn lại (tia $Oy$) đi qua vạch nào của thước thì đó chính là số đo của góc.",
+                followUps: [
+                    { q: "Sau khi Tâm thước trùng Đỉnh góc, cạnh thứ nhất của góc bắt buộc phải đi qua vạch số mấy?", opts: ["A. $90^\\circ$", "B. $0^\\circ$", "C. $180^\\circ$"], ans: 1 },
+                    { q: "Một góc có thể có mấy số đo?", opts: ["A. Một số đo duy nhất", "B. Hai số đo", "C. Không đo được"], ans: 0 }
+                ]
+            },
+            {
+                section: "Bài 3: Đọc Số Đo",
+                title: "Cạm bẫy: Đừng để bị lừa",
+                hint: "Nhìn kĩ nhé! Cạnh Ox màu xanh chỉ vào số 0 ở VÒNG TRONG. Vậy cạnh đỏ ta phải đọc theo VÒNG TRONG hay VÒNG NGOÀI?",
+                svg: `<svg viewBox="0 0 280 160" width="100%" height="100%">
+                        <!-- Thân thước -->
+                        <path d="M 40 140 A 100 100 0 0 1 240 140 Z" fill="#e2e8f0" stroke="#0f172a" stroke-width="4"/>
+                        <circle cx="140" cy="140" r="6" fill="#000"/>
+                        <line x1="40" y1="140" x2="240" y2="140" stroke="#0f172a" stroke-width="4"/>
+                        
+                        <!-- Cung trong/ngoài -->
+                        <path d="M 60 140 A 80 80 0 0 1 220 140" fill="none" stroke="#0f172a" stroke-width="2"/>
+                        <path d="M 80 140 A 60 60 0 0 1 200 140" fill="none" stroke="#0f172a" stroke-width="2"/>
+                        
+                        <!-- Text Vòng Trong (Tăng từ trái sang phải) -->
+                        <text x="210" y="130" font-size="14" fill="#ef4444" font-weight="900">0</text>
+                        <text x="80" y="85" font-size="14" fill="#ef4444" font-weight="900">130</text>
+                        <text x="75" y="105" font-size="14" fill="#ef4444" font-weight="900">140</text>
+                        
+                        <!-- Text Vòng Ngoài (Tăng từ phải sang trái) -->
+                        <text x="225" y="130" font-size="14" fill="#3b82f6" font-weight="900">180</text>
+                        <text x="65" y="75" font-size="14" fill="#3b82f6" font-weight="900">50</text>
+                        
+                        <!-- Góc 130 độ -->
+                        <path d="M 140 140 L 240 140" stroke="#10b981" stroke-width="8"/> <!-- Tia 0 -->
+                        <path d="M 140 140 L 63 48" stroke="#ec4899" stroke-width="8"/> <!-- Tia 130 -->
+                      </svg>`,
+                question: "Cạnh xanh chỉ vào 0 ở vòng trong. Cạnh hồng chỉ vào vạch 50/130. Số đo góc là bao nhiêu?",
+                options: [
+                    "A. $50^\\circ$ (Đọc vòng ngoài)",
+                    "B. $130^\\circ$ (Đọc vòng trong)",
+                    "C. Lấy 130 trừ 50",
+                    "D. Đọc số nào cũng được"
+                ],
+                correctIndex: 1,
+                note: "<b class='text-indigo-700 text-3xl'>3. Mẹo đọc số đo góc</b><br>• Nhìn xem cạnh đi qua vạch $0^\\circ$ đang nằm ở <b>vòng trong hay vòng ngoài</b>.<br>• Nếu cạnh $0^\\circ$ ở vòng trong $\\rightarrow$ Đọc số vòng trong.<br>• Nếu cạnh $0^\\circ$ ở vòng ngoài $\\rightarrow$ Đọc số vòng ngoài.<br><i>Lưu ý: Không bao giờ đọc chéo vòng!</i>",
+                followUps: [
+                    { q: "Nếu cạnh góc đè lên vạch $0^\\circ$ ở VÒNG NGOÀI, ta đọc số đo theo vòng nào?", opts: ["A. Vòng trong", "B. Vòng ngoài", "C. Trung bình cộng"], ans: 1 },
+                    { q: "Số đo góc bẹt bằng bao nhiêu?", opts: ["A. $90^\\circ$", "B. $100^\\circ$", "C. $180^\\circ$", "D. $360^\\circ$"], ans: 2 }
+                ]
+            },
+            {
+                section: "Bài 4: So Sánh Góc",
+                title: "Trùm cuối: Ai lớn hơn?",
+                hint: "Góc nào có số đo lớn hơn thì góc đó lớn hơn. Nếu 2 góc có số đo bằng nhau thì chúng bằng nhau.",
+                svg: `<svg viewBox="0 0 280 140" width="100%" height="100%">
+                        <!-- Góc A: 45 độ -->
+                        <path d="M 20 120 L 80 120" stroke="#3b82f6" stroke-width="8" stroke-linecap="round"/>
+                        <path d="M 20 120 L 62 77" stroke="#3b82f6" stroke-width="8" stroke-linecap="round"/>
+                        <text x="35" y="110" font-size="16" font-weight="900" fill="#3b82f6">45&deg;</text>
+                        <text x="15" y="145" font-size="20" font-weight="900">A</text>
+                        
+                        <!-- Góc B: 110 độ -->
+                        <path d="M 150 120 L 220 120" stroke="#f43f5e" stroke-width="8" stroke-linecap="round"/>
+                        <path d="M 150 120 L 126 54" stroke="#f43f5e" stroke-width="8" stroke-linecap="round"/>
+                        <text x="155" y="110" font-size="16" font-weight="900" fill="#f43f5e">110&deg;</text>
+                        <text x="145" y="145" font-size="20" font-weight="900">B</text>
+                      </svg>`,
+                question: "Ta có $\\widehat{A} = 45^\\circ$ và $\\widehat{B} = 110^\\circ$. Hãy so sánh chúng.",
+                options: [
+                    "A. $\\widehat{A} > \\widehat{B}$",
+                    "B. $\\widehat{A} < \\widehat{B}$",
+                    "C. $\\widehat{A} = \\widehat{B}$"
+                ],
+                correctIndex: 1,
+                note: "<b class='text-orange-600 text-3xl'>4. So sánh hai góc</b><br>• Ta so sánh hai góc bằng cách <b>so sánh số đo</b>.<br>• Góc nào số đo lớn hơn thì góc đó lớn hơn.<br>• Hai góc bằng nhau nếu số đo bằng nhau.<br>• <i>Kí hiệu:</i> $\\widehat{A} < \\widehat{B}$ hoặc $\\widehat{A} = \\widehat{B}$.",
+                followUps: [
+                    { q: "Biết góc $\\widehat{xOy} = 90^\\circ$ (vuông) và $\\widehat{mOn} = 45^\\circ$ (nhọn). Chọn câu đúng:", opts: ["A. $\\widehat{xOy} < \\widehat{mOn}$", "B. Vuông < Nhọn", "C. $\\widehat{xOy} > \\widehat{mOn}$"], ans: 2 },
+                    { q: "Hai góc bẹt có bằng nhau không?", opts: ["A. Có (đều $180^\\circ$)", "B. Không"], ans: 0 }
+                ]
+            }
+        ];
+
+        let score = 0;
+        let currentLevel = 0;
+        let isMainAnswered = false;
+        let currentFollowUpIndex = 0;
+        let isFollowUpAnswered = false;
+
+        function updateScore(points, elementToFloatFrom = null) {
+            score += points;
+            document.getElementById('score-val').innerText = score;
+            
+            const scoreBoard = document.getElementById('score-display');
+            scoreBoard.style.transform = 'scale(1.2) translateY(5px)';
+            scoreBoard.style.boxShadow = '0px 0px 0px #0f172a';
+            setTimeout(() => { 
+                scoreBoard.style.transform = 'scale(1) translateY(0)'; 
+                scoreBoard.style.boxShadow = '4px 4px 0px #0f172a';
+            }, 100);
+
+            if (elementToFloatFrom) {
+                const rect = elementToFloatFrom.getBoundingClientRect();
+                const floatingText = document.createElement('div');
+                floatingText.innerText = `+${points}`;
+                floatingText.className = 'floating-points';
+                floatingText.style.left = `${rect.left + rect.width/2 - 20}px`;
+                floatingText.style.top = `${rect.top}px`;
+                document.body.appendChild(floatingText);
+                setTimeout(() => { floatingText.remove(); }, 1000);
+            }
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            loadLevel();
+        }
+
+        function loadLevel() {
+            isMainAnswered = false;
+            const level = levelData[currentLevel];
+            
+            document.getElementById('level-indicator').innerText = `LEVEL ${currentLevel + 1}`;
+            document.getElementById('topic-indicator').innerText = level.section;
+            document.getElementById('progress-bar').style.width = `${(currentLevel / levelData.length) * 100}%`;
+            document.getElementById('question-title').innerHTML = level.title;
+            
+            document.getElementById('hint-text').innerHTML = level.hint;
+            document.getElementById('question-text').innerHTML = level.question;
+            document.getElementById('svg-container').innerHTML = level.svg;
+            
+            document.getElementById('note-container').classList.add('hidden');
+            document.getElementById('decision-container').classList.add('hidden');
+            document.getElementById('followup-container').classList.add('hidden');
+            document.getElementById('question-container').classList.remove('hidden');
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            level.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.innerHTML = opt;
+                btn.className = "btn-option w-full text-left p-6 md:p-8 text-2xl cursor-pointer";
+                btn.onclick = () => checkMainAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            renderMathElements([
+                document.getElementById('question-text'),
+                document.getElementById('options-container')
+            ]);
+        }
+
+        function checkMainAnswer(selectedIndex, btnElement) {
+            if (isMainAnswered) return;
+            const level = levelData[currentLevel];
+
+            if (selectedIndex === level.correctIndex) {
+                btnElement.classList.add('correct');
+                isMainAnswered = true;
+                updateScore(10, btnElement); 
+                setTimeout(showNote, 1000); 
+            } else {
+                btnElement.classList.add('wrong');
+                setTimeout(() => { btnElement.classList.remove('wrong'); }, 500);
+            }
+        }
+
+        function showNote() {
+            const level = levelData[currentLevel];
+            const noteContainer = document.getElementById('note-container');
+            document.getElementById('note-text').innerHTML = level.note;
+            
+            noteContainer.classList.remove('hidden');
+            renderMathElements([document.getElementById('note-text')]);
+
+            setTimeout(() => { noteContainer.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150);
+        }
+
+        function showSideChallengeDecision() {
+            document.getElementById('note-container').classList.add('hidden');
+            document.getElementById('question-container').classList.add('hidden');
+            
+            const decisionContainer = document.getElementById('decision-container');
+            decisionContainer.classList.remove('hidden');
+            decisionContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function startFollowUpQuestions() {
+            document.getElementById('decision-container').classList.add('hidden');
+            currentFollowUpIndex = 0;
+            loadFollowUp();
+        }
+
+        function loadFollowUp() {
+            isFollowUpAnswered = false;
+            const level = levelData[currentLevel];
+            const fuData = level.followUps[currentFollowUpIndex];
+            
+            const fuContainer = document.getElementById('followup-container');
+            fuContainer.classList.remove('hidden');
+            
+            fuContainer.classList.remove('fade-in');
+            void fuContainer.offsetWidth; 
+            fuContainer.classList.add('fade-in');
+
+            document.getElementById('followup-progress').innerText = `CÂU HỎI THƯỞNG: ${currentFollowUpIndex + 1} / ${level.followUps.length}`;
+            document.getElementById('followup-text').innerHTML = fuData.q;
+            
+            const optsContainer = document.getElementById('followup-options');
+            optsContainer.innerHTML = '';
+            
+            fuData.opts.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.innerHTML = opt;
+                btn.className = "btn-option bg-white w-full text-left p-6 text-2xl cursor-pointer";
+                btn.onclick = () => checkFollowUpAnswer(index, btn);
+                optsContainer.appendChild(btn);
+            });
+
+            document.getElementById('followup-feedback').classList.add('hidden');
+            document.getElementById('next-followup-btn').classList.add('hidden');
+
+            renderMathElements([
+                document.getElementById('followup-text'),
+                document.getElementById('followup-options')
+            ]);
+            
+            fuContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function checkFollowUpAnswer(selectedIndex, btnElement) {
+            if (isFollowUpAnswered) return;
+            isFollowUpAnswered = true;
+
+            const level = levelData[currentLevel];
+            const fuData = level.followUps[currentFollowUpIndex];
+            const feedback = document.getElementById('followup-feedback');
+            const nextBtn = document.getElementById('next-followup-btn');
+
+            feedback.classList.remove('hidden');
+
+            if (selectedIndex === fuData.ans) {
+                btnElement.classList.add('correct');
+                feedback.innerHTML = "🎉 HAY LẮM! +10 VÀNG";
+                feedback.className = "text-center mt-8 text-4xl font-black text-emerald-600 animate-bounce";
+                updateScore(10, btnElement);
+            } else {
+                btnElement.classList.add('wrong');
+                document.getElementById('followup-options').children[fuData.ans].classList.add('correct');
+                feedback.innerHTML = "❌ SAI RỒI, ĐÁP ÁN MÀU XANH NHÉ!";
+                feedback.className = "text-center mt-8 text-4xl font-black text-rose-600";
+            }
+
+            nextBtn.classList.remove('hidden');
+            
+            if (currentFollowUpIndex === level.followUps.length - 1) {
+                nextBtn.innerHTML = "🚀 HOÀN THÀNH LEVEL - ĐI TIẾP!";
+            } else {
+                nextBtn.innerHTML = "CÂU TIẾP THEO ➡️";
+            }
+        }
+
+        function nextFollowUp() {
+            const level = levelData[currentLevel];
+            currentFollowUpIndex++;
+            
+            if (currentFollowUpIndex < level.followUps.length) {
+                loadFollowUp();
+            } else {
+                nextMainLevel();
+            }
+        }
+
+        function nextMainLevel() {
+            currentLevel++;
+            if (currentLevel < levelData.length) {
+                loadLevel();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                showEndScreen();
+            }
+        }
+
+        function showEndScreen() {
+            document.getElementById('game-screen').classList.add('hidden');
+            const endScreen = document.getElementById('end-screen');
+            endScreen.classList.remove('hidden');
+            
+            document.getElementById('final-score').innerText = score;
+            
+            const maxScore = (levelData.length * 10) + (levelData.length * 2 * 10); 
+            const rankDiv = document.getElementById('rank-message');
+            
+            if (score === maxScore) {
+                rankDiv.innerHTML = "🌟 TRÙM ĐO LƯỜNG 🌟<br>Tuyệt đối không trượt phát nào!";
+            } else if (score >= 80) {
+                rankDiv.innerHTML = "🔥 CAO THỦ HÌNH HỌC 🔥<br>Kỹ năng dùng thước của bạn rất đỉnh.";
+            } else {
+                rankDiv.innerHTML = "🌱 TÂN THỦ HÌNH HỌC 🌱<br>Cần luyện tập thêm cách đặt tâm thước nhé.";
+            }
+        }
+
+        // Render Toán học bằng KaTeX
+        function renderMathElements(elements) {
+            if (window.renderMathInElement) {
+                elements.forEach(el => {
+                    renderMathInElement(el, {
+                        delimiters: [{left: "$", right: "$", display: false}],
+                        throwOnError: false
+                    });
+                });
+            }
+        }
+    </script>
+</body>
+</html>
